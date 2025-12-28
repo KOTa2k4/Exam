@@ -1,0 +1,88 @@
+import java.net.*;
+import java.util.*;
+
+public class UDPClientSecondMaxMin {
+    public static void main(String[] args) {
+        String host = "localhost"; // hoặc IP server
+        int port = 2207;
+        String studentCode = "B15DCCN004";
+        String qCode = "KtWfEtTd";
+
+        try (DatagramSocket socket = new DatagramSocket()) {
+            socket.setSoTimeout(5000);
+
+            // a. Gửi ";studentCode;qCode"
+            String requestMsg = ";" + studentCode + ";" + qCode;
+            byte[] sendData = requestMsg.getBytes();
+            DatagramPacket sendPacket = new DatagramPacket(
+                    sendData, sendData.length, InetAddress.getByName(host), port);
+            socket.send(sendPacket);
+            System.out.println("Đã gửi: " + requestMsg);
+
+            // b. Nhận dữ liệu từ server
+            byte[] buffer = new byte[4096];
+            DatagramPacket receivePacket = new DatagramPacket(buffer, buffer.length);
+            socket.receive(receivePacket);
+            String response = new String(receivePacket.getData(), 0, receivePacket.getLength()).trim();
+
+            System.out.println("Nhận: " + response);
+
+            // Parse dữ liệu "requestId;z1,z2,...,z50"
+            String[] parts = response.split(";", 2);
+            String requestId = parts[0];
+            String[] numsStr = parts[1].split(",");
+            int[] numbers = new int[numsStr.length];
+            for (int i = 0; i < numsStr.length; i++) {
+                numbers[i] = Integer.parseInt(numsStr[i].trim());
+            }
+
+            // c. Tìm số lớn thứ 2 và nhỏ thứ 2
+            int secondMax = findSecondMax(numbers);
+            int secondMin = findSecondMin(numbers);
+
+            System.out.println("SecondMax = " + secondMax + ", SecondMin = " + secondMin);
+
+            // Gửi lại "requestId;secondMax,secondMin"
+            String result = requestId + ";" + secondMax + "," + secondMin;
+            byte[] resultData = result.getBytes();
+            DatagramPacket resultPacket = new DatagramPacket(
+                    resultData, resultData.length, receivePacket.getAddress(), receivePacket.getPort());
+            socket.send(resultPacket);
+
+            System.out.println("Đã gửi kết quả: " + result);
+
+        } catch (SocketTimeoutException e) {
+            System.err.println("Timeout: không nhận được dữ liệu trong 5s.");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Hàm tìm số lớn thứ 2
+    private static int findSecondMax(int[] arr) {
+        int max = Integer.MIN_VALUE, second = Integer.MIN_VALUE;
+        for (int n : arr) {
+            if (n > max) {
+                second = max;
+                max = n;
+            } else if (n > second && n < max) {
+                second = n;
+            }
+        }
+        return second;
+    }
+
+    // Hàm tìm số nhỏ thứ 2
+    private static int findSecondMin(int[] arr) {
+        int min = Integer.MAX_VALUE, second = Integer.MAX_VALUE;
+        for (int n : arr) {
+            if (n < min) {
+                second = min;
+                min = n;
+            } else if (n < second && n > min) {
+                second = n;
+            }
+        }
+        return second;
+    }
+}

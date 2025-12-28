@@ -1,0 +1,71 @@
+
+Trước tiên sinh stub từ WSDL:
+
+```bash
+wsimport -keep -p client http://<Exam_IP>:8080/JNPWS/ObjectService?wsdl
+```
+
+Sau đó viết client:
+
+```java
+import client.ObjectService;
+import client.ObjectServiceService;
+import client.Employee;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
+
+public class WSClientObject {
+    public static void main(String[] args) {
+        String studentCode = "B21DCCN123"; // thay mã sinh viên
+        String qCode = "7JSZHqTc";         // mã câu hỏi
+
+        try {
+            // a. Tạo service stub
+            ObjectServiceService service = new ObjectServiceService();
+            ObjectService port = service.getObjectServicePort();
+
+            // Gọi requestEmployee
+            Employee emp = port.requestEmployee(studentCode, qCode);
+            System.out.println("Nhận Employee từ server:");
+            System.out.println("StartDate = " + emp.getStartDate());
+            System.out.println("EndDate   = " + emp.getEndDate());
+
+            // b. Tính workingDays
+            Date start = emp.getStartDate();
+            Date end = emp.getEndDate();
+            int workingDays = countWorkingDays(start, end);
+
+            emp.setWorkingDays(workingDays);
+            System.out.println("WorkingDays = " + workingDays);
+
+            // c. Gửi kết quả lại server
+            port.submitEmployee(studentCode, qCode, emp);
+            System.out.println("Đã gửi Employee với workingDays về server.");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Hàm đếm số ngày làm việc (loại trừ T7, CN)
+    private static int countWorkingDays(Date startDate, Date endDate) {
+        LocalDate start = startDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalDate end = endDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
+        int count = 0;
+        LocalDate date = start;
+        while (!date.isAfter(end)) {
+            switch (date.getDayOfWeek()) {
+                case SATURDAY:
+                case SUNDAY:
+                    break;
+                default:
+                    count++;
+            }
+            date = date.plusDays(1);
+        }
+        return count;
+    }
+}

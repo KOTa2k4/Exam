@@ -1,0 +1,2 @@
+String requestString(String studentCode, String qCode);
+void submitCharacterStringArray(String studentCode, String qCode, java.util.List<String> data);

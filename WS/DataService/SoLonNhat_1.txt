@@ -1,0 +1,38 @@
+import jnpws.DataService;
+import jnpws.DataService_Service;
+import java.util.*;
+
+public class WSClient {
+
+    public static void main(String[] args) {
+
+        String studentCode = "YOUR_STUDENT_CODE";
+        String qCode = "pGxuYywH";
+
+        // Tạo service
+        DataService_Service service = new DataService_Service();
+        DataService port = service.getDataServicePort();
+
+        // 1. Gọi getData
+        List<Integer> data = port.getData(studentCode, qCode);
+
+        // 2. Xử lý tạo số lớn nhất
+        List<String> strs = new ArrayList<>();
+        for (Integer i : data) {
+            strs.add(i.toString());
+        }
+
+        Collections.sort(strs, (a, b) -> (b + a).compareTo(a + b));
+
+        StringBuilder result = new StringBuilder();
+        for (String s : strs) {
+            result.append(s);
+        }
+
+        String finalResult = result.toString();
+        System.out.println("Result = " + finalResult);
+
+        // 3. Gửi kết quả về server
+        port.submitDataString(studentCode, qCode, finalResult);
+    }
+}

@@ -1,0 +1,63 @@
+
+package RMI;
+
+import java.rmi.Naming;
+import java.io.Serializable;
+
+public class RMIClient {
+    public static void main(String[] args) {
+        String studentCode = "B23DCCN007";  // thay bằng mã SV của bạn
+        String qCode = "wg5kBgKE";          // mã câu hỏi
+
+        try {
+            // a. Lookup đối tượng dịch vụ từ RegistryServer
+            ObjectService service = (ObjectService) Naming.lookup("rmi://localhost:1099/RMIObjectService");
+
+            // Nhận đối tượng BookX từ server
+            BookX book = (BookX) service.requestObject(studentCode, qCode);
+            System.out.println("Đã nhận từ server:");
+            System.out.println("ID: " + book.getId());
+            System.out.println("Title: " + book.getTitle());
+            System.out.println("Author: " + book.getAuthor());
+            System.out.println("Year: " + book.getYearPublished());
+            System.out.println("Genre: " + book.getGenre());
+
+            // b. Tạo mã code cho sách
+            String author = book.getAuthor().trim();
+            String title = book.getTitle();
+            String genre = book.getGenre();
+            int year = book.getYearPublished();
+
+            // Chữ cái đầu và cuối trong tên tác giả
+            char firstChar = author.charAt(0);
+            char lastChar = author.charAt(author.length() - 1);
+
+            // Hai chữ số cuối của năm xuất bản
+            String yearLast2 = String.format("%02d", year % 100);
+
+            // Số chữ cái trong genre
+            int genreLength = genre.replaceAll("[^A-Za-z]", "").length();
+
+            // Độ dài title % 10
+            int titleMod = title.length() % 10;
+
+            // Ghép thành mã code
+            String code = "" + Character.toUpperCase(firstChar)
+                              + Character.toUpperCase(lastChar)
+                              + yearLast2
+                              + genreLength
+                              + titleMod;
+
+            // c. Gán lại code cho đối tượng BookX
+            book.setCode(code);
+            System.out.println("Code mới cho sách: " + code);
+
+            // d. Gửi lại đối tượng BookX về server
+            service.submitObject(studentCode, qCode, book);
+            System.out.println("Đã gửi BookX đã xử lý về server.");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
